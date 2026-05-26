@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wat eet je graag? — Flashcards</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f2f0eb;
+    --surface: #fdfbf7;
+    --ink: #1b1916;
+    --ink-muted: #6b6560;
+    --ink-faint: #afa89f;
+    --border: rgba(27,25,22,0.1);
+    --shadow: 4px 5px 0px rgba(27,25,22,0.07);
+    --c-fruit: #b34a1a; --c-fruit-bg: #faeee8;
+    --c-groenten: #2d6b3a; --c-groenten-bg: #e5f2e8;
+    --c-brood: #7a5c1e; --c-brood-bg: #f5eddb;
+    --c-zuivel: #2a5c7a; --c-zuivel-bg: #e0eef5;
+    --c-vlees: #7a2a2a; --c-vlees-bg: #f5e0e0;
+    --c-dranken: #3a2a7a; --c-dranken-bg: #e8e5f5;
+    --c-zinnen: #4a4a4a; --c-zinnen-bg: #ebebeb;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--ink); min-height: 100vh; padding: 2rem 1rem 4rem; }
+  header { text-align: center; margin-bottom: 2.5rem; }
+  header h1 { font-family: 'Playfair Display', serif; font-size: clamp(1.8rem,5vw,2.8rem); font-weight: 400; letter-spacing: -0.02em; margin-bottom: 0.4rem; }
+  header p { font-size: 0.88rem; color: var(--ink-muted); font-weight: 300; }
+
+  .controls { display: flex; justify-content: center; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .filter-btn {
+    font-family: 'DM Sans', sans-serif; font-size: 0.75rem; font-weight: 400;
+    padding: 5px 13px; border: 1px solid var(--border); border-radius: 2px;
+    background: var(--surface); color: var(--ink-muted); cursor: pointer;
+    transition: all 0.15s; letter-spacing: 0.04em; text-transform: uppercase;
+  }
+  .filter-btn:hover, .filter-btn.active { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  .stats { text-align: center; font-size: 0.78rem; color: var(--ink-muted); margin-bottom: 1rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  .stats span { color: var(--ink); font-weight: 500; }
+
+  .progress-wrap { max-width: 980px; margin: 0 auto 2rem; background: var(--border); height: 2px; border-radius: 2px; overflow: hidden; }
+  .progress-bar { height: 100%; background: var(--ink); transition: width 0.3s; }
+
+  .deck { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 1rem; max-width: 980px; margin: 0 auto; }
+
+  .card-wrap { perspective: 1000px; height: 175px; cursor: pointer; }
+  .card-wrap.hidden { display: none; }
+  .card-inner { width: 100%; height: 100%; position: relative; transform-style: preserve-3d; transition: transform 0.48s cubic-bezier(0.4,0,0.2,1); }
+  .card-wrap.flipped .card-inner { transform: rotateY(180deg); }
+
+  .card-face {
+    position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 2px;
+    padding: 1rem 1.2rem; display: flex; flex-direction: column; justify-content: space-between; box-shadow: var(--shadow);
+  }
+  .card-back { transform: rotateY(180deg); background: var(--ink); border-color: var(--ink); }
+  .card-back .card-main { color: var(--bg); }
+  .card-back .card-sub { color: rgba(242,240,235,0.5); }
+  .card-back .role-tag { opacity: 0.4; }
+
+  .card-main { font-family: 'Playfair Display', serif; font-size: 0.95rem; font-weight: 400; line-height: 1.55; flex: 1; display: flex; align-items: center; }
+  .card-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 0.7rem; }
+  .card-sub { font-size: 0.7rem; color: var(--ink-faint); letter-spacing: 0.03em; }
+
+  .role-tag { font-size: 0.67rem; font-weight: 500; letter-spacing: 0.07em; text-transform: uppercase; padding: 3px 8px; border-radius: 2px; }
+  .cat-fruit .role-tag { background: var(--c-fruit-bg); color: var(--c-fruit); }
+  .cat-groenten .role-tag { background: var(--c-groenten-bg); color: var(--c-groenten); }
+  .cat-brood .role-tag { background: var(--c-brood-bg); color: var(--c-brood); }
+  .cat-zuivel .role-tag { background: var(--c-zuivel-bg); color: var(--c-zuivel); }
+  .cat-vlees .role-tag { background: var(--c-vlees-bg); color: var(--c-vlees); }
+  .cat-dranken .role-tag { background: var(--c-dranken-bg); color: var(--c-dranken); }
+  .cat-zinnen .role-tag { background: var(--c-zinnen-bg); color: var(--c-zinnen); }
+
+  .actions { display: flex; justify-content: center; gap: 1rem; margin-top: 2.5rem; }
+  .action-btn {
+    font-family: 'DM Sans', sans-serif; font-size: 0.78rem; font-weight: 400;
+    padding: 8px 22px; border: 1px solid var(--border); border-radius: 2px;
+    background: var(--surface); color: var(--ink); cursor: pointer;
+    transition: all 0.15s; letter-spacing: 0.05em; text-transform: uppercase;
+  }
+  .action-btn:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  footer { text-align: center; margin-top: 3rem; font-size: 0.72rem; color: var(--ink-faint); letter-spacing: 0.05em; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Wat eet je graag?</h1>
+  <p>Dutch → English flashcards · click a card to flip</p>
+</header>
+
+<div class="controls">
+  <button class="filter-btn active" onclick="filter('all',this)">All</button>
+  <button class="filter-btn" onclick="filter('fruit',this)">🍎 Fruit</button>
+  <button class="filter-btn" onclick="filter('groenten',this)">🥦 Groenten</button>
+  <button class="filter-btn" onclick="filter('brood',this)">🍞 Brood</button>
+  <button class="filter-btn" onclick="filter('zuivel',this)">🥛 Zuivel</button>
+  <button class="filter-btn" onclick="filter('vlees',this)">🥩 Vlees</button>
+  <button class="filter-btn" onclick="filter('dranken',this)">🥤 Dranken</button>
+  <button class="filter-btn" onclick="filter('zinnen',this)">💬 Zinnen</button>
+</div>
+
+<div class="stats">
+  <span id="flipped-count">0</span> of <span id="total-count">0</span> flipped
+</div>
+<div class="progress-wrap"><div class="progress-bar" id="progress-bar" style="width:0%"></div></div>
+
+<div class="deck" id="deck"></div>
+
+<div class="actions">
+  <button class="action-btn" onclick="resetAll()">Reset</button>
+  <button class="action-btn" onclick="shuffleDeck()">Shuffle</button>
+</div>
+
+<footer>Nederlands — Eten &amp; Drinken · A2</footer>
+
+<script>
+const vocab = [
+  // Fruit
+  { nl: "de appel", en: "the apple", cat: "fruit", label: "Fruit" },
+  { nl: "de banaan", en: "the banana", cat: "fruit", label: "Fruit" },
+  { nl: "de sinaasappel", en: "the orange", cat: "fruit", label: "Fruit" },
+  { nl: "de aardbei(en)", en: "the strawberry / strawberries", cat: "fruit", label: "Fruit" },
+  { nl: "de framboos — frambozen", en: "the raspberry — raspberries", cat: "fruit", label: "Fruit" },
+  { nl: "de mango('s)", en: "the mango(es)", cat: "fruit", label: "Fruit" },
+  { nl: "de peer — peren", en: "the pear — pears", cat: "fruit", label: "Fruit" },
+  // Groenten
+  { nl: "de tomaat", en: "the tomato", cat: "groenten", label: "Groenten" },
+  { nl: "de sla", en: "the lettuce / salad", cat: "groenten", label: "Groenten" },
+  { nl: "de aardappel", en: "the potato", cat: "groenten", label: "Groenten" },
+  { nl: "de komkommer", en: "the cucumber", cat: "groenten", label: "Groenten" },
+  { nl: "de zure augurken", en: "sour/fermented pickles", cat: "groenten", label: "Groenten" },
+  { nl: "de ingemaakte augurken", en: "pickled cucumbers (jar)", cat: "groenten", label: "Groenten" },
+  { nl: "de gepekelde augurken", en: "brined/pickled cucumbers", cat: "groenten", label: "Groenten" },
+  { nl: "de bietjes / rode bieten", en: "beetroot / red beets", cat: "groenten", label: "Groenten" },
+  { nl: "bewerkte groenten", en: "processed vegetables", cat: "groenten", label: "Groenten" },
+  { nl: "verse groenten", en: "fresh vegetables", cat: "groenten", label: "Groenten" },
+  // Brood
+  { nl: "het brood", en: "the bread", cat: "brood", label: "Brood" },
+  { nl: "de bakkerij", en: "the bakery", cat: "brood", label: "Brood" },
+  { nl: "de boterham", en: "the sandwich / slice of bread", cat: "brood", label: "Brood" },
+  { nl: "de markt", en: "the market", cat: "brood", label: "Brood" },
+  // Zuivel & Ei
+  { nl: "de melk", en: "the milk", cat: "zuivel", label: "Zuivel" },
+  { nl: "het yoghurt", en: "the yoghurt", cat: "zuivel", label: "Zuivel" },
+  { nl: "de boter", en: "the butter", cat: "zuivel", label: "Zuivel" },
+  { nl: "het ei — de eieren", en: "the egg — the eggs", cat: "zuivel", label: "Zuivel" },
+  { nl: "zuivelproducten", en: "dairy products", cat: "zuivel", label: "Zuivel" },
+  // Vlees & Sauzen
+  { nl: "het vlees", en: "the meat", cat: "vlees", label: "Vlees" },
+  { nl: "de kip", en: "the chicken (animal / meat)", cat: "vlees", label: "Vlees" },
+  { nl: "het kippenvlees", en: "chicken meat", cat: "vlees", label: "Vlees" },
+  { nl: "het rundvlees", en: "beef", cat: "vlees", label: "Vlees" },
+  { nl: "het varkensvlees", en: "pork", cat: "vlees", label: "Vlees" },
+  { nl: "de worst", en: "the sausage", cat: "vlees", label: "Vlees" },
+  { nl: "de saus", en: "the sauce", cat: "vlees", label: "Vlees" },
+  { nl: "de kruidenboter", en: "herb butter", cat: "vlees", label: "Vlees" },
+  { nl: "de lookboter", en: "garlic butter", cat: "vlees", label: "Vlees" },
+  // Dranken
+  { nl: "de koffie", en: "the coffee", cat: "dranken", label: "Dranken" },
+  { nl: "de thee", en: "the tea", cat: "dranken", label: "Dranken" },
+  { nl: "de matcha", en: "the matcha", cat: "dranken", label: "Dranken" },
+  { nl: "het water", en: "the water", cat: "dranken", label: "Dranken" },
+  { nl: "het fruitsap", en: "the fruit juice", cat: "dranken", label: "Dranken" },
+  { nl: "de frisdrank", en: "the soft drink / fizzy drink", cat: "dranken", label: "Dranken" },
+  { nl: "de wijn", en: "the wine", cat: "dranken", label: "Dranken" },
+  { nl: "het bier", en: "the beer", cat: "dranken", label: "Dranken" },
+  { nl: "de cocktail / de mocktail", en: "the cocktail / the mocktail", cat: "dranken", label: "Dranken" },
+  // Zinnen
+  { nl: "Ik vind fruit lekker!", en: "I like fruit!", cat: "zinnen", label: "Zinnen" },
+  { nl: "Ik eet graag fruit!", en: "I like eating fruit!", cat: "zinnen", label: "Zinnen" },
+  { nl: "Ik eet liever bewerkte groenten dan verse groenten.", en: "I prefer processed vegetables over fresh vegetables.", cat: "zinnen", label: "Zinnen" },
+  { nl: "Ik eet vaker bewerkte groenten.", en: "I eat processed vegetables more often.", cat: "zinnen", label: "Zinnen" },
+  { nl: "Wat zijn jouw lievelingsgroenten?", en: "What are your favourite vegetables?", cat: "zinnen", label: "Zinnen" },
+  { nl: "Heel gezond!", en: "Very healthy!", cat: "zinnen", label: "Zinnen" },
+  { nl: "Er is een Poolse winkel.", en: "There is a Polish shop.", cat: "zinnen", label: "Zinnen" },
+  { nl: "Je kan daar Pools brood kopen.", en: "You can buy Polish bread there.", cat: "zinnen", label: "Zinnen" },
+  { nl: "Ik vind melk niet lekker (tenzij in mijn koffie).", en: "I don't like milk (unless in my coffee).", cat: "zinnen", label: "Zinnen" },
+  { nl: "Melk is heel belangrijk bij ons thuis.", en: "Milk is very important in our household.", cat: "zinnen", label: "Zinnen" },
+  { nl: "Ik heb boter nodig voor mijn boterhammen.", en: "I need butter for my sandwiches.", cat: "zinnen", label: "Zinnen" },
+  { nl: "Ik heb ____ nodig.", en: "I need ____.", cat: "zinnen", label: "Zinnen" },
+  { nl: "Ik eet soms yoghurt met fruit.", en: "I sometimes eat yoghurt with fruit.", cat: "zinnen", label: "Zinnen" },
+  { nl: "Je kan daar steak met kruidenboter bestellen.", en: "You can order steak with herb butter there.", cat: "zinnen", label: "Zinnen" },
+  { nl: "Wat eet je graag?", en: "What do you like to eat?", cat: "zinnen", label: "Zinnen" },
+];
+
+let currentFilter = 'all';
+let flippedSet = new Set();
+let order = vocab.map((_,i) => i);
+
+function shuffle(arr) {
+  for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
+  return arr;
+}
+
+function getFiltered() {
+  return order.filter(i => currentFilter === 'all' || vocab[i].cat === currentFilter);
+}
+
+function render() {
+  const deck = document.getElementById('deck');
+  const filtered = getFiltered();
+  deck.innerHTML = '';
+  filtered.forEach(i => {
+    const v = vocab[i];
+    const wrap = document.createElement('div');
+    wrap.className = `card-wrap cat-${v.cat}`;
+    if(flippedSet.has(i)) wrap.classList.add('flipped');
+    wrap.innerHTML = `
+      <div class="card-inner">
+        <div class="card-face">
+          <div class="card-main">${v.nl}</div>
+          <div class="card-footer">
+            <span class="card-sub">NL → EN</span>
+            <span class="role-tag">${v.label}</span>
+          </div>
+        </div>
+        <div class="card-face card-back">
+          <div class="card-main">${v.en}</div>
+          <div class="card-footer">
+            <span class="card-sub">click to flip back</span>
+            <span class="role-tag">${v.label}</span>
+          </div>
+        </div>
+      </div>`;
+    wrap.addEventListener('click', () => {
+      wrap.classList.toggle('flipped');
+      if(wrap.classList.contains('flipped')) flippedSet.add(i);
+      else flippedSet.delete(i);
+      updateStats();
+    });
+    deck.appendChild(wrap);
+  });
+  updateStats();
+}
+
+function updateStats() {
+  const filtered = getFiltered();
+  const flippedVisible = filtered.filter(i => flippedSet.has(i)).length;
+  document.getElementById('flipped-count').textContent = flippedVisible;
+  document.getElementById('total-count').textContent = filtered.length;
+  const pct = filtered.length ? (flippedVisible/filtered.length*100) : 0;
+  document.getElementById('progress-bar').style.width = pct+'%';
+}
+
+function filter(role, btn) {
+  currentFilter = role;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  render();
+}
+
+function resetAll() {
+  flippedSet.clear();
+  document.querySelectorAll('.card-wrap').forEach(w => w.classList.remove('flipped'));
+  updateStats();
+}
+
+function shuffleDeck() { shuffle(order); render(); }
+
+render();
+</script>
+</body>
+</html>
